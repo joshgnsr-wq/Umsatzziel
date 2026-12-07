@@ -19,15 +19,15 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    // Seite: erst Netz (für Updates), offline aus dem Cache
+    // Seite: erst Netz (für Updates), offline aus dem Cache (je Seite eigener Eintrag, z. B. /demo/)
     event.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
+          caches.open(CACHE).then((c) => c.put(req, copy));
           return res;
         })
-        .catch(() => caches.match('./')),
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./'))),
     );
     return;
   }

@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f1115" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <title>Chef-Board · Demo</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f5f7;
+        --card: #ffffff;
+        --card-2: #eef0f3;
+        --line: #e2e5ea;
+        --text: #16181d;
+        --text-2: #5d6470;
+        --accent: #257de0;
+        --accent-soft: #d6e6fa;
+        --plan: #8a919c;
+        --good: #0b7a2b;
+        --good-bg: #e3f4e7;
+        --warn: #9a6200;
+        --warn-bg: #fbf0d9;
+        --bad: #c0282d;
+        --bad-bg: #fbe5e5;
+        --dot-good: #1f9d45;
+        --dot-warn: #e0a000;
+        --dot-bad: #d63a3f;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        --radius: 16px;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1115;
+          --card: #181b21;
+          --card-2: #22262e;
+          --line: #2b3039;
+          --text: #eef0f3;
+          --text-2: #9aa1ad;
+          --accent: #4b9af0;
+          --accent-soft: #1d3350;
+          --good: #4cc26b;
+          --good-bg: #15301d;
+          --warn: #f0b93a;
+          --warn-bg: #3a2e12;
+          --bad: #f07273;
+          --bad-bg: #3a1a1c;
+          --dot-good: #3fbf62;
+          --dot-warn: #f0b93a;
+          --dot-bad: #f06566;
+          --shadow: none;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--bg); color: var(--text); }
+      button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      .num, td, .value { font-variant-numeric: tabular-nums; }
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 24px);
+      }
+      .demo-banner {
+        background: var(--accent-soft);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 7px 12px;
+        font-size: 0.78rem;
+        margin-bottom: 10px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .demo-banner b { color: var(--accent); }
+      header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+      h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.01em; }
+      .sub { color: var(--text-2); font-size: 0.82rem; margin-top: 2px; }
+      .seg { display: flex; background: var(--card-2); border-radius: 10px; padding: 3px; gap: 3px; flex: 0 0 auto; }
+      .seg button { border: 0; background: none; border-radius: 8px; padding: 6px 10px; font-size: 0.8rem; font-weight: 650; color: var(--text-2); min-height: 32px; }
+      .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+      .card { background: var(--card); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); }
+      .card h2 { margin: 0 0 8px; font-size: 0.95rem; }
+      .grid { display: grid; gap: 10px; }
+      .top { grid-template-columns: 1fr; }
+      @media (min-width: 860px) {
+        .top { grid-template-columns: 1.1fr 1fr; }
+        .top .kpis { grid-template-columns: repeat(2, 1fr); }
+      }
+      .hero-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+      .hero-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .hero-value { font-size: clamp(2rem, 9vw, 2.8rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+      .pill { font-size: 0.8rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+      .pill.good { background: var(--good-bg); color: var(--good); }
+      .pill.warn { background: var(--warn-bg); color: var(--warn); }
+      .pill.bad { background: var(--bad-bg); color: var(--bad); }
+      .progress { position: relative; height: 16px; border-radius: 8px; background: var(--card-2); overflow: hidden; margin: 10px 0 4px; }
+      .progress .fill { height: 100%; background: var(--accent); border-radius: 8px; }
+      .progress .plan { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; background: var(--text); opacity: .55; }
+      .progress-legend { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-2); }
+      .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+      @media (min-width: 560px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+      .kpi { background: var(--card-2); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+      .kpi .label { font-size: 0.7rem; color: var(--text-2); font-weight: 650; }
+      .kpi .value { font-size: 1.05rem; font-weight: 750; white-space: nowrap; }
+      .kpi .small { font-size: 0.68rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .kpi.good .value { color: var(--good); }
+      .kpi.bad .value { color: var(--bad); }
+      .dots { display: inline-flex; gap: 6px; font-size: 0.85rem; font-weight: 750; }
+      .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: 0; margin-right: 3px; }
+      .dot.good { background: var(--dot-good); }
+      .dot.warn { background: var(--dot-warn); }
+      .dot.bad { background: var(--dot-bad); }
+      svg { display: block; width: 100%; height: auto; }
+      .legend { display: flex; gap: 12px; font-size: 0.7rem; color: var(--text-2); margin-bottom: 4px; flex-wrap: wrap; }
+      .sw { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 3px; border-top: 2px solid var(--accent); }
+      .sw.plan { border-top: 2px dashed var(--plan); }
+      .sw.fc { border-top: 2px dotted var(--accent); }
+      .sw.bar { width: 8px; height: 10px; border: 0; background: var(--accent); opacity: .55; border-radius: 2px 2px 0 0; }
+      .c-grid { stroke: var(--line); stroke-width: 1; }
+      .c-plan { fill: none; stroke: var(--plan); stroke-width: 1.5; stroke-dasharray: 4 3; }
+      .c-ist { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+      .c-fc { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 1.5 3.5; stroke-linecap: round; opacity: .9; }
+      .c-goal { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 2 3; }
+      .c-tick { font-size: 9px; fill: var(--text-2); }
+      .c-bar { fill: var(--accent); opacity: .55; }
+      .c-today { stroke: var(--text-2); stroke-width: 1; stroke-dasharray: 1 2; }
+      .c-dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+      .alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+      .alerts li { display: flex; gap: 8px; align-items: flex-start; font-size: 0.85rem; line-height: 1.3; padding: 7px 9px; border-radius: 10px; background: var(--card-2); }
+      .alerts li.bad { background: var(--bad-bg); }
+      .alerts li.warn { background: var(--warn-bg); }
+      .alerts li button { all: unset; cursor: pointer; }
+      .alerts .ic { flex: 0 0 auto; }
+      .section-title { display: flex; justify-content: space-between; align-items: center; margin: 16px 2px 8px; gap: 8px; flex-wrap: wrap; }
+      .section-title h2 { margin: 0; font-size: 1.05rem; }
+      .teams { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+      .team { border: 0; text-align: left; width: 100%; }
+      .team.sel { outline: 2px solid var(--accent); }
+      .team-head { display: flex; justify-content: space-between; align-items: center; }
+      .team-name { font-weight: 750; }
+      .team-lead { font-size: 0.72rem; color: var(--text-2); }
+      .team-nums { display: flex; justify-content: space-between; font-size: 0.8rem; margin-top: 6px; color: var(--text-2); }
+      .team-nums b { color: var(--text); }
+      .chips { display: flex; gap: 6px; overflow-x: auto; }
+      .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 0.8rem; font-weight: 650; white-space: nowrap; min-height: 34px; }
+      .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+      .reps { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+      .reps li + li { border-top: 1px solid var(--line); }
+      .rep { width: 100%; border: 0; background: none; text-align: left; padding: 10px 12px; display: grid; gap: 4px 10px; align-items: center;
+        grid-template-columns: 14px 1fr auto; grid-template-areas: 'd n p' 'd s s'; }
+      .rep:active { background: var(--card-2); }
+      .rep .d { grid-area: d; align-self: start; margin-top: 4px; }
+      .rep .n { grid-area: n; min-width: 0; }
+      .rep .n .name { font-weight: 700; }
+      .rep .n .team-tag { font-size: 0.72rem; color: var(--text-2); margin-left: 6px; }
+      .rep .p { grid-area: p; text-align: right; }
+      .rep .p .pct { font-weight: 800; font-size: 0.95rem; }
+      .rep .p .pct.good { color: var(--good); }
+      .rep .p .pct.warn { color: var(--warn); }
+      .rep .p .pct.bad { color: var(--bad); }
+      .rep .p .lbl { font-size: 0.65rem; color: var(--text-2); }
+      .rep .s { grid-area: s; display: grid; grid-template-columns: 1fr 1fr 1fr 70px; gap: 8px; align-items: center; font-size: 0.75rem; color: var(--text-2); }
+      .rep .s b { display: block; color: var(--text); font-size: 0.82rem; }
+      .rep .flag { font-size: 0.7rem; font-weight: 700; color: var(--bad); margin-left: 6px; }
+      .rep .noentry { font-size: 0.7rem; font-weight: 650; color: var(--text-2); margin-left: 6px; }
+      .spark { width: 70px; height: 22px; }
+      .spark rect { fill: var(--accent); opacity: .6; }
+      .spark rect.zero { fill: var(--dot-bad); opacity: .7; }
+      @media (min-width: 760px) {
+        .rep { grid-template-columns: 14px minmax(150px, 1.2fr) 3fr 90px; grid-template-areas: 'd n s p'; }
+        .rep .s { grid-template-columns: 1fr 1fr 1fr 80px; }
+      }
+      .foot { color: var(--text-2); font-size: 0.75rem; text-align: center; margin-top: 18px; line-height: 1.5; }
+      .foot a { color: var(--accent); }
+      /* Sheet */
+      .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+      @media (min-width: 760px) { .backdrop { align-items: center; } .sheet { border-radius: 20px !important; } }
+      .sheet { width: 100%; max-width: 560px; max-height: 92dvh; overflow-y: auto; background: var(--card); border-radius: 20px 20px 0 0;
+        padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); animation: up .18s ease-out; }
+      @keyframes up { from { transform: translateY(30px); opacity: 0; } }
+      .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+      .sheet h3 { margin: 0; font-size: 1.2rem; }
+      .x { border: 0; background: var(--card-2); border-radius: 50%; width: 34px; height: 34px; font-size: 1.1rem; line-height: 1; }
+      .sheet .kpis { grid-template-columns: repeat(3, 1fr); }
+      .hint { color: var(--text-2); font-size: 0.78rem; margin: 10px 0 0; line-height: 1.4; }
+      .actions { display: flex; gap: 8px; margin-top: 12px; }
+      .btn { flex: 1; min-height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--card-2); font-weight: 650; font-size: 0.85rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap" id="app"></div>
+    <script>
+      'use strict';
+      // ---------- i18n ----------
+      const T = {
+        de: {
+          demo: '<b>Demo</b> · alle Namen und Zahlen sind erfunden',
+          title: 'Chef-Board',
+          dayOf: (a, b) => `Arbeitstag ${a} von ${b}`,
+          forecast: 'Prognose Gesamt',
+          ofGoal: 'vom Ziel',
+          stand: 'Stand',
+          goal: 'Ziel',
+          plan: 'Soll heute',
+          sollIst: 'Soll-Ist',
+          onTrack: 'Im Plan',
+          today: 'Heute eingetragen',
+          weekend: 'kein Arbeitstag',
+          reps: 'Mitarbeiter',
+          missing: (n) => `noch ${n} offen`,
+          chart: 'Verlauf gesamt',
+          ist: 'Ist', soll: 'Soll', fc: 'Prognose', perDay: 'pro Tag',
+          alerts: 'Frühwarnungen',
+          noSales: (name, n) => `<b>${name}</b>: seit ${n} Arbeitstagen kein Umsatz`,
+          teamBehind: (t, pct, gap) => `<b>${t}</b> liegt ${pct} unter Soll – bei diesem Tempo fehlen am Ende <b>${gap}</b>`,
+          notEntered: (n, total) => `<b>${n} von ${total}</b> haben heute noch nichts eingetragen`,
+          topPerformer: (name, pct) => `<b>${name}</b> steuert auf ${pct} des Ziels zu 🚀`,
+          teams: 'Teams',
+          lead: 'Leitung',
+          all: 'Alle',
+          sortNeed: 'Handlungsbedarf', sortFc: 'Prognose', sortName: 'Name',
+          need: 'Tagesbedarf', avg: 'Schnitt/Tag', last7: 'letzte 7 AT',
+          fcShort: 'Prognose',
+          noSalesFlag: (n) => `${n} AT ohne Umsatz`,
+          notToday: 'heute offen',
+          remaining: (n) => `${n} Arbeitstage übrig`,
+          commission: 'Provision brutto (Prognose)',
+          detailChart: 'Verlauf',
+          detailBars: 'Tagesumsätze',
+          hintDetail: 'Genau diese Ansicht sieht der Mitarbeiter auch in seiner eigenen App – nur ohne die anderen.',
+          call: '📞 Anrufen', msg: '💬 Nachricht',
+          foot: 'Demo des Team-Dashboards von <a href="../">Umsatz-Ziel</a>. In der echten Version kommen die Zahlen live aus den Apps der Mitarbeiter oder per Import aus CRM/Abrechnung.',
+          teamNames: { N: 'Team Nord', S: 'Team Süd', W: 'Team West' },
+          tooltipDay: 'Tag',
+        },
+        en: {
+          demo: '<b>Demo</b> · all names and numbers are made up',
+          title: 'Manager Board',
+          dayOf: (a, b) => `Working day ${a} of ${b}`,
+          forecast: 'Total forecast',
+          ofGoal: 'of target',
+          stand: 'Actual',
+          goal: 'Target',
+          plan: 'Plan today',
+          sollIst: 'vs. plan',
+          onTrack: 'On track',
+          today: 'Logged today',
+          weekend: 'not a working day',
+          reps: 'reps',
+          missing: (n) => `${n} still open`,
+          chart: 'Total progress',
+          ist: 'Actual', soll: 'Plan', fc: 'Forecast', perDay: 'per day',
+          alerts: 'Early warnings',
+          noSales: (name, n) => `<b>${name}</b>: no revenue for ${n} working days`,
+          teamBehind: (t, pct, gap) => `<b>${t}</b> is ${pct} behind plan – at this pace it will miss the target by <b>${gap}</b>`,
+          notEntered: (n, total) => `<b>${n} of ${total}</b> haven't logged anything today`,
+          topPerformer: (name, pct) => `<b>${name}</b> is heading for ${pct} of target 🚀`,
+          teams: 'Teams',
+          lead: 'Lead',
+          all: 'All',
+          sortNeed: 'Needs attention', sortFc: 'Forecast', sortName: 'Name',
+          need: 'Needed/day', avg: 'Avg/day', last7: 'last 7 days',
+          fcShort: 'Forecast',
+          noSalesFlag: (n) => `${n} days without revenue`,
+          notToday: 'not logged today',
+          remaining: (n) => `${n} working days left`,
+          commission: 'Commission gross (forecast)',
+          detailChart: 'Progress',
+          detailBars: 'Daily revenue',
+          hintDetail: 'This is exactly what the rep sees in their own app – just without everyone else.',
+          call: '📞 Call', msg: '💬 Message',
+          foot: 'Demo of the team dashboard for <a href="../">Umsatz-Ziel</a>. In the real version the numbers come live from the reps\' apps or are imported from CRM/payroll.',
+          teamNames: { N: 'Team North', S: 'Team South', W: 'Team West' },
+          tooltipDay: 'Day',
+        },
+      };
+      let lang = localStorage.getItem('demo-lang') || ((navigator.language || 'de').startsWith('de') ? 'de' : 'en');
+      const t = () => T[lang];
+      const loc = () => (lang === 'de' ? 'de-DE' : 'en-GB');
+      const eur = (v) => new Intl.NumberFormat(loc(), { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Math.round(v));
+      const eurS = (v) => (Math.round(v) > 0 ? '+' : Math.round(v) < 0 ? '−' : '') + eur(Math.abs(v));
+      const pct = (v) => new Intl.NumberFormat(loc(), { style: 'percent', maximumFractionDigits: 0 }).format(v);
+      const ddmm = (iso) => {
+        const d = fromISO(iso);
+        return lang === 'de'
+          ? `${String(d.getUTCDate()).padStart(2, '0')}.${String(d.getUTCMonth() + 1).padStart(2, '0')}.`
+          : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+      };
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+      // ---------- Datum ----------
+      const DAY = 86400000;
+      const fromISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+      const toISO = (d) => d.toISOString().slice(0, 10);
+      const addDays = (s, n) => toISO(new Date(fromISO(s).getTime() + n * DAY));
+      const todayBerlin = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      function periodContaining(iso) {
+        const d = fromISO(iso);
+        let y = d.getUTCFullYear(), m = d.getUTCMonth();
+        if (d.getUTCDate() < 16) { m -= 1; if (m < 0) { m = 11; y -= 1; } }
+        const start = toISO(new Date(Date.UTC(y, m, 16)));
+        const end = toISO(new Date(Date.UTC(y, m + 1, 15)));
+        return { start, end };
+      }
+      const HOLIDAYS = new Set(['12-24', '12-25', '12-26', '12-31', '01-01']);
+      const isWorkday = (iso) => { const wd = fromISO(iso).getUTCDay(); return wd >= 1 && wd <= 5 && !HOLIDAYS.has(iso.slice(5)); };
+
+      // ---------- Demo-Daten (deterministisch) ----------
+      function mulberry32(a) {
+        return function () {
+          a |= 0; a = (a + 0x6d2b79f5) | 0;
+          let r = Math.imul(a ^ (a >>> 15), 1 | a);
+          r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+          return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      let today = todayBerlin();
+      let period = periodContaining(today);
+      let days = [];
+      for (let d = period.start; d <= period.end; d = addDays(d, 1)) days.push(d);
+      let workdays = days.filter(isWorkday);
+      // Damit die Demo immer aussagekräftig ist: am Anfang eines Zeitraums den vorigen zeigen
+      if (workdays.filter((d) => d < today).length < 4) {
+        today = addDays(period.start, -6);
+        period = periodContaining(today);
+        days = [];
+        for (let d = period.start; d <= period.end; d = addDays(d, 1)) days.push(d);
+        workdays = days.filter(isWorkday);
+      }
+      const todayIsWorkday = isWorkday(today);
+      const pastWD = workdays.filter((d) => d < today);
+
+      const rnd = mulberry32(Number(period.start.replace(/-/g, '')));
+      const TEAMS = [
+        { id: 'N', lead: 'Kerstin F.' },
+        { id: 'S', lead: 'Marco B.' },
+        { id: 'W', lead: 'Sandra K.' },
+      ];
+      const PEOPLE = [
+        ['Anna K.', 'N', 9000, 1.18], ['Ben M.', 'N', 8000, 1.04], ['Clara S.', 'N', 7000, 0.93], ['David W.', 'N', 8000, 1.1],
+        ['Elif Y.', 'N', 6000, 0.72], ['Felix B.', 'N', 10000, 1.02], ['Greta H.', 'N', 7000, 0.97],
+        ['Hannes L.', 'S', 8000, 0.78], ['Ina P.', 'S', 9000, 0.85], ['Jonas R.', 'S', 12000, 0.9], ['Lea T.', 'S', 7000, 1.05],
+        ['Mia N.', 'S', 6000, 0.68], ['Niklas G.', 'S', 8000, 0.88],
+        ['Olga D.', 'W', 8000, 1.12], ['Paul Z.', 'W', 9000, 1.24], ['Rana A.', 'W', 7000, 1.0], ['Sven O.', 'W', 10000, 0.94],
+        ['Tina J.', 'W', 6000, 1.08], ['Yusuf C.', 'W', 8000, 1.15], ['Lukas E.', 'W', 7000, 0.61],
+      ];
+      const SILENT = new Set(['Elif Y.', 'Lukas E.']); // letzte 3 AT ohne Umsatz
+      const COMMISSION = { storno: 0.15, rate: 0.75, vat: 0.19 };
+
+      const reps = PEOPLE.map(([name, team, goal, factor], i) => {
+        const perDay = (goal / workdays.length) * factor;
+        const entries = {};
+        pastWD.forEach((d, idx) => {
+          const silent = SILENT.has(name) && idx >= pastWD.length - 3;
+          if (silent || rnd() < 0.27) { entries[d] = 0; return; }
+          entries[d] = Math.round((perDay / 0.73) * (0.35 + rnd() * 1.3) / 10) * 10;
+        });
+        if (todayIsWorkday && !SILENT.has(name) && rnd() < 0.62) {
+          entries[today] = rnd() < 0.25 ? 0 : Math.round((perDay / 0.73) * (0.3 + rnd() * 1.1) / 10) * 10;
+        }
+        return { id: i, name, team, goal, entries };
+      });
+
+      function stats(goal, entries) {
+        const loggedToday = todayIsWorkday && today in entries;
+        const elapsed = pastWD.length + (loggedToday ? 1 : 0);
+        const stand = Object.values(entries).reduce((a, b) => a + b, 0);
+        const remainingAfter = workdays.filter((d) => d > today || (d === today && !loggedToday)).length;
+        const avg = elapsed ? stand / elapsed : 0;
+        const forecast = stand + avg * remainingAfter;
+        const soll = (goal * elapsed) / workdays.length;
+        const need = remainingAfter ? Math.max(0, goal - stand) / remainingAfter : 0;
+        const ratio = goal ? forecast / goal : 0;
+        const status = ratio >= 1 ? 'good' : ratio >= 0.9 ? 'warn' : 'bad';
+        let streak = 0;
+        for (let k = pastWD.length - 1; k >= 0 && !entries[pastWD[k]]; k--) streak++;
+        if (loggedToday && entries[today] > 0) streak = 0;
+        const done = workdays.filter((d) => d in entries);
+        const last7 = done.slice(-7).map((d) => entries[d]);
+        const commission = forecast * (1 - COMMISSION.storno) * COMMISSION.rate * (1 + COMMISSION.vat);
+        return { stand, elapsed, remainingAfter, avg, forecast, soll, sollIst: stand - soll, need, ratio, status, streak, last7, loggedToday, commission };
+      }
+      reps.forEach((r) => Object.assign(r, stats(r.goal, r.entries)));
+
+      function aggregate(list) {
+        const goal = list.reduce((a, r) => a + r.goal, 0);
+        const entries = {};
+        list.forEach((r) => Object.entries(r.entries).forEach(([d, v]) => (entries[d] = (entries[d] || 0) + v)));
+        const stand = list.reduce((a, r) => a + r.stand, 0);
+        const forecast = list.reduce((a, r) => a + r.forecast, 0);
+        const soll = list.reduce((a, r) => a + r.soll, 0);
+        const ratio = forecast / goal;
+        return { goal, entries, stand, forecast, soll, sollIst: stand - soll, ratio, status: ratio >= 1 ? 'good' : ratio >= 0.9 ? 'warn' : 'bad' };
+      }
+
+      // ---------- Charts ----------
+      function cumulativeChart(goal, entries, forecast, { w = 340, h = 150, bars = false } = {}) {
+        const padL = 4, padR = 4, padT = 8, axisH = 14, barH = bars ? 34 : 0, gap = bars ? 8 : 0;
+        const lineH = h - padT - axisH - barH - gap;
+        const n = days.length;
+        const x = (i) => padL + ((w - padL - padR) * (i + 0.5)) / n;
+        const maxY = Math.max(goal, forecast) * 1.05;
+        const y = (v) => padT + lineH - (v / maxY) * lineH;
+        // Soll
+        let cumPlan = 0, cum = 0;
+        const planPts = [], istPts = [];
+        const perWD = goal / workdays.length;
+        let todayIdx = days.indexOf(today);
+        days.forEach((d, i) => {
+          if (isWorkday(d)) cumPlan += perWD;
+          planPts.push(`${x(i).toFixed(1)},${y(cumPlan).toFixed(1)}`);
+          if (d <= today) {
+            cum += entries[d] || 0;
+            istPts.push([x(i), y(cum)]);
+          }
+        });
+        const last = istPts[istPts.length - 1];
+        let s = `<svg viewBox="0 0 ${w} ${h}" role="img">`;
+        // Wochenenden
+        days.forEach((d, i) => {
+          if (!isWorkday(d)) s += `<rect x="${(x(i) - (w - padL - padR) / n / 2).toFixed(1)}" y="${padT}" width="${((w - padL - padR) / n).toFixed(1)}" height="${lineH + (bars ? gap + barH : 0)}" fill="currentColor" opacity="0.04"/>`;
+        });
+        s += `<line class="c-goal" x1="${padL}" x2="${w - padR}" y1="${y(goal)}" y2="${y(goal)}"/>`;
+        s += `<text class="c-tick" x="${padL + 2}" y="${y(goal) - 3}">${t().goal} ${eur(goal)}</text>`;
+        s += `<line class="c-grid" x1="${padL}" x2="${w - padR}" y1="${padT + lineH}" y2="${padT + lineH}"/>`;
+        s += `<polyline class="c-plan" points="${planPts.join(' ')}"/>`;
+        if (last) {
+          s += `<line class="c-fc" x1="${last[0].toFixed(1)}" y1="${last[1].toFixed(1)}" x2="${x(n - 1).toFixed(1)}" y2="${y(forecast).toFixed(1)}"/>`;
+          s += `<polyline class="c-ist" points="${istPts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ')}"/>`;
+          s += `<circle class="c-dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="4"/>`;
+        }
+        if (todayIdx >= 0) s += `<line class="c-today" x1="${x(todayIdx)}" x2="${x(todayIdx)}" y1="${padT}" y2="${padT + lineH + (bars ? gap + barH : 0)}"/>`;
+        if (bars) {
+          const top = padT + lineH + gap;
+          const maxB = Math.max(1, ...days.map((d) => entries[d] || 0));
+          const bw = Math.max(2, ((w - padL - padR) / n) * 0.62);
+          days.forEach((d, i) => {
+            const v = entries[d] || 0;
+            if (v > 0) {
+              const bh = (v / maxB) * barH;
+              s += `<rect class="c-bar" x="${(x(i) - bw / 2).toFixed(1)}" y="${(top + barH - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="1"/>`;
+            }
+          });
+          s += `<line class="c-grid" x1="${padL}" x2="${w - padR}" y1="${top + barH}" y2="${top + barH}"/>`;
+        }
+        // Achse
+        const ticks = [0, Math.round((n - 1) / 2), n - 1];
+        if (todayIdx > 3 && todayIdx < n - 4) ticks.push(todayIdx);
+        [...new Set(ticks)].forEach((i) => {
+          const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+          s += `<text class="c-tick" x="${x(i)}" y="${h - 3}" text-anchor="${anchor}">${ddmm(days[i])}</text>`;
+        });
+        return s + '</svg>';
+      }
+
+      function spark(vals) {
+        const max = Math.max(1, ...vals);
+        const bw = 70 / 7;
+        return `<svg class="spark" viewBox="0 0 70 22">${vals
+          .map((v, i) => {
+            const h = v > 0 ? Math.max(2, (v / max) * 20) : 2;
+            return `<rect class="${v > 0 ? '' : 'zero'}" x="${(i * bw + 1.2 + (7 - vals.length) * bw).toFixed(1)}" y="${(22 - h).toFixed(1)}" width="${(bw - 2.4).toFixed(1)}" height="${h.toFixed(1)}" rx="1"/>`;
+          })
+          .join('')}</svg>`;
+      }
+
+      // ---------- UI ----------
+      const ui = { team: 'all', sort: 'need' };
+      const dotHtml = (s) => `<span class="dot ${s}"></span>`;
+      const teamName = (id) => t().teamNames[id];
+
+      function render() {
+        document.documentElement.lang = lang;
+        document.title = `${t().title} · Demo`;
+        const L = t();
+        const all = aggregate(reps);
+        const counts = { good: 0, warn: 0, bad: 0 };
+        reps.forEach((r) => counts[r.status]++);
+        const logged = reps.filter((r) => r.loggedToday).length;
+        const dayIdx = pastWD.length + (todayIsWorkday ? 1 : 0);
+
+        // Warnungen
+        const alerts = [];
+        reps.filter((r) => r.streak >= 3).forEach((r) => alerts.push({ cls: 'bad', ic: '⚠️', html: L.noSales(esc(r.name), r.streak), rep: r.id }));
+        TEAMS.forEach((tm) => {
+          const a = aggregate(reps.filter((r) => r.team === tm.id));
+          const behind = a.soll ? (a.soll - a.stand) / a.soll : 0;
+          if (behind > 0.05) alerts.push({ cls: 'warn', ic: '📉', html: L.teamBehind(teamName(tm.id), pct(behind), eur(Math.max(0, a.goal - a.forecast))), team: tm.id });
+        });
+        if (todayIsWorkday && logged < reps.length) alerts.push({ cls: '', ic: '🕒', html: L.notEntered(reps.length - logged, reps.length) });
+        const top = [...reps].sort((a, b) => b.ratio - a.ratio)[0];
+        if (top.ratio >= 1.15) alerts.push({ cls: '', ic: '⭐', html: L.topPerformer(esc(top.name), pct(top.ratio)), rep: top.id });
+
+        let list = reps.filter((r) => ui.team === 'all' || r.team === ui.team);
+        list = [...list].sort((a, b) =>
+          ui.sort === 'name' ? a.name.localeCompare(b.name) : ui.sort === 'fc' ? b.ratio - a.ratio : a.ratio - b.ratio || b.streak - a.streak,
+        );
+
+        document.getElementById('app').innerHTML = `
+          <div class="demo-banner">🧪 <span>${L.demo}</span></div>
+          <header>
+            <div>
+              <h1>${L.title}</h1>
+              <div class="sub">${ddmm(period.start)}–${ddmm(period.end)}${lang === 'de' ? period.end.slice(0, 4) : ''} · ${todayIsWorkday ? L.dayOf(dayIdx, workdays.length) : L.weekend}</div>
+            </div>
+            <div class="seg" role="group" aria-label="Sprache">
+              <button data-lang="de" class="${lang === 'de' ? 'on' : ''}">DE</button>
+              <button data-lang="en" class="${lang === 'en' ? 'on' : ''}">EN</button>
+            </div>
+          </header>
+
+          <div class="grid top">
+            <section class="card">
+              <div class="hero-label">${L.forecast}</div>
+              <div class="hero-row">
+                <div class="hero-value num">${eur(all.forecast)}</div>
+                <span class="pill ${all.status}">${pct(all.ratio)} ${L.ofGoal}</span>
+              </div>
+              <div class="progress"><div class="fill" style="width:${Math.min(100, (all.stand / all.goal) * 100).toFixed(1)}%"></div><div class="plan" style="left:${Math.min(100, (all.soll / all.goal) * 100).toFixed(1)}%"></div></div>
+              <div class="progress-legend"><span>${L.stand} <b class="num">${eur(all.stand)}</b></span><span>${L.goal} <b class="num">${eur(all.goal)}</b></span></div>
+              <div class="kpis">
+                <div class="kpi ${all.sollIst >= 0 ? 'good' : 'bad'}"><div class="label">${L.sollIst}</div><div class="value num">${eurS(all.sollIst)}</div><div class="small">${L.plan} ${eur(all.soll)}</div></div>
+                <div class="kpi"><div class="label">${L.onTrack}</div><div class="value">${counts.good} / ${reps.length}</div><div class="small"><span class="dots">${dotHtml('good')}${counts.good} ${dotHtml('warn')}${counts.warn} ${dotHtml('bad')}${counts.bad}</span></div></div>
+                <div class="kpi"><div class="label">${L.today}</div><div class="value">${todayIsWorkday ? `${logged} / ${reps.length}` : '–'}</div><div class="small">${todayIsWorkday ? L.missing(reps.length - logged) : L.weekend}</div></div>
+                <div class="kpi"><div class="label">${L.commission}</div><div class="value num">${eur(reps.reduce((a, r) => a + r.commission, 0))}</div><div class="small">${reps.length} ${L.reps}</div></div>
+              </div>
+            </section>
+            <section class="card">
+              <h2>${L.chart}</h2>
+              <div class="legend"><span><i class="sw"></i>${L.ist}</span><span><i class="sw plan"></i>${L.soll}</span><span><i class="sw fc"></i>${L.fc}</span><span><i class="sw bar"></i>${L.perDay}</span></div>
+              ${cumulativeChart(all.goal, all.entries, all.forecast, { bars: true, h: 190 })}
+            </section>
+          </div>
+
+          ${alerts.length ? `<div class="section-title"><h2>${L.alerts}</h2></div>
+          <section class="card"><ul class="alerts">${alerts
+            .map((a) => `<li class="${a.cls}"><span class="ic">${a.ic}</span><button ${a.rep != null ? `data-rep="${a.rep}"` : a.team ? `data-team="${a.team}"` : ''}>${a.html}</button></li>`)
+            .join('')}</ul></section>` : ''}
+
+          <div class="section-title"><h2>${L.teams}</h2></div>
+          <div class="grid teams">${TEAMS.map((tm) => {
+            const a = aggregate(reps.filter((r) => r.team === tm.id));
+            return `<button class="card team ${ui.team === tm.id ? 'sel' : ''}" data-team="${tm.id}">
+              <div class="team-head"><div><div class="team-name">${dotHtml(a.status)}${teamName(tm.id)}</div><div class="team-lead">${L.lead}: ${tm.lead}</div></div><span class="pill ${a.status}">${pct(a.ratio)}</span></div>
+              <div class="progress"><div class="fill" style="width:${Math.min(100, (a.stand / a.goal) * 100).toFixed(1)}%"></div><div class="plan" style="left:${Math.min(100, (a.soll / a.goal) * 100).toFixed(1)}%"></div></div>
+              <div class="team-nums"><span>${L.stand} <b class="num">${eur(a.stand)}</b></span><span>${L.fcShort} <b class="num">${eur(a.forecast)}</b></span></div>
+            </button>`;
+          }).join('')}</div>
+
+          <div class="section-title">
+            <h2>${reps.length} ${L.reps}</h2>
+            <div class="seg" role="group">
+              <button data-sort="need" class="${ui.sort === 'need' ? 'on' : ''}">${L.sortNeed}</button>
+              <button data-sort="fc" class="${ui.sort === 'fc' ? 'on' : ''}">${L.sortFc}</button>
+              <button data-sort="name" class="${ui.sort === 'name' ? 'on' : ''}">${L.sortName}</button>
+            </div>
+          </div>
+          <div class="chips" style="margin-bottom:8px">
+            <button class="chip ${ui.team === 'all' ? 'on' : ''}" data-team="all">${L.all}</button>
+            ${TEAMS.map((tm) => `<button class="chip ${ui.team === tm.id ? 'on' : ''}" data-team="${tm.id}">${teamName(tm.id)}</button>`).join('')}
+          </div>
+          <ul class="reps">${list
+            .map(
+              (r) => `<li><button class="rep" data-rep="${r.id}">
+                <span class="d">${dotHtml(r.status)}</span>
+                <span class="n"><span class="name">${esc(r.name)}</span><span class="team-tag">${teamName(r.team).replace(/^Team /, '')}</span>${
+                  r.streak >= 3 ? `<span class="flag">${L.noSalesFlag(r.streak)}</span>` : todayIsWorkday && !r.loggedToday ? `<span class="noentry">· ${L.notToday}</span>` : ''
+                }</span>
+                <span class="s">
+                  <span>${L.stand}<b class="num">${eur(r.stand)}</b></span>
+                  <span>${L.need}<b class="num">${eur(r.need)}</b></span>
+                  <span>${L.avg}<b class="num">${eur(r.avg)}</b></span>
+                  <span title="${L.last7}">${spark(r.last7)}</span>
+                </span>
+                <span class="p"><span class="pct ${r.status}">${pct(r.ratio)}</span><div class="lbl">${L.fcShort}</div></span>
+              </button></li>`,
+            )
+            .join('')}</ul>
+          <p class="foot">${L.foot}</p>
+          <div id="sheet"></div>`;
+      }
+
+      function openRep(id) {
+        const r = reps[id];
+        const L = t();
+        document.getElementById('sheet').innerHTML = `
+          <div class="backdrop" data-close="1">
+            <div class="sheet" role="dialog" aria-modal="true">
+              <div class="sheet-head">
+                <div><h3>${dotHtml(r.status)}${esc(r.name)}</h3><div class="sub">${teamName(r.team)} · ${L.remaining(r.remainingAfter)}</div></div>
+                <button class="x" data-close="1" aria-label="Schließen">✕</button>
+              </div>
+              <div class="kpis">
+                <div class="kpi"><div class="label">${L.stand}</div><div class="value num">${eur(r.stand)}</div><div class="small">${L.goal} ${eur(r.goal)}</div></div>
+                <div class="kpi"><div class="label">${L.need}</div><div class="value num">${eur(r.need)}</div><div class="small">${L.remaining(r.remainingAfter)}</div></div>
+                <div class="kpi"><div class="label">${L.avg}</div><div class="value num">${eur(r.avg)}</div><div class="small">${r.elapsed} ${lang === "de" ? "AT" : "days"}</div></div>
+                <div class="kpi ${r.sollIst >= 0 ? 'good' : 'bad'}"><div class="label">${L.sollIst}</div><div class="value num">${eurS(r.sollIst)}</div><div class="small">${L.plan} ${eur(r.soll)}</div></div>
+                <div class="kpi"><div class="label">${L.fcShort}</div><div class="value num">${eur(r.forecast)}</div><div class="small">${pct(r.ratio)} ${L.ofGoal}</div></div>
+                <div class="kpi"><div class="label">${L.commission.replace(/ \(.*\)/, '')}</div><div class="value num">${eur(r.commission)}</div><div class="small">${L.fcShort}</div></div>
+              </div>
+              <h2 style="font-size:.9rem;margin:14px 0 4px">${L.detailChart}</h2>
+              <div class="legend"><span><i class="sw"></i>${L.ist}</span><span><i class="sw plan"></i>${L.soll}</span><span><i class="sw fc"></i>${L.fc}</span><span><i class="sw bar"></i>${L.perDay}</span></div>
+              ${cumulativeChart(r.goal, r.entries, r.forecast, { bars: true, h: 180 })}
+              <div class="actions"><button class="btn">${L.call}</button><button class="btn">${L.msg}</button></div>
+              <p class="hint">${L.hintDetail}</p>
+            </div>
+          </div>`;
+      }
+
+      document.addEventListener('click', (e) => {
+        const el = e.target.closest('[data-lang],[data-sort],[data-team],[data-rep],[data-close]');
+        if (!el) return;
+        if (el.dataset.close && (e.target === el || el.classList.contains('x'))) { document.getElementById('sheet').innerHTML = ''; return; }
+        if (el.dataset.close) return;
+        if (el.dataset.lang) { lang = el.dataset.lang; localStorage.setItem('demo-lang', lang); render(); }
+        else if (el.dataset.sort) { ui.sort = el.dataset.sort; render(); }
+        else if (el.dataset.team) {
+          ui.team = el.dataset.team === ui.team && el.classList.contains('team') ? 'all' : el.dataset.team;
+          render();
+          if (el.classList.contains('team') || el.closest('.alerts')) document.querySelector('.chips').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (el.dataset.rep != null) openRep(Number(el.dataset.rep));
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('sheet').innerHTML = ''; });
+      render();
+    </script>
+  </body>
+</html>
